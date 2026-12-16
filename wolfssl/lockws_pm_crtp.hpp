@@ -2718,29 +2718,29 @@ bool lock_client_pm_crtp<T>::poll_io(int core){
 }
 
 template <typename T>
-int lock_client_pm_crtp<T>::fetch_data(unsigned char* dest, int sz){
+int64_t lock_client_pm_crtp<T>::fetch_data(unsigned char* dest, int64_t sz){
 
     // first we check if the supplied sz is <=0 in which case we simply return 0
-    if(sz <= 0) return 0;
+    if(sz <= 0ll) return 0;
 
     // we fetch our local last read and last write - we use memory order relaxed to acquire our last read variable because it is updated by only the main thread that calls this fetch data function
-    int loc_last_read = read_last_read.load(std::memory_order_relaxed);
-    int loc_last_write = read_last_write.load(std::memory_order_acquire);
+    uint64_t loc_last_read = read_last_read.load(std::memory_order_relaxed);
+    uint64_t loc_last_write = read_last_write.load(std::memory_order_acquire);
 
     // we compute our available data
-    int available_data = loc_last_write - loc_last_read;
+    int64_t available_data = loc_last_write - loc_last_read;
 
     // we check if there is any available data if not we return retry
-    if(available_data <= 0) return RETRY;
+    if(available_data <= 0ll) return RETRY;
 
     // getting here there is available data so we compute the size to copy
-    int data_sz_to_copy = available_data < sz ? available_data : sz;
+    int64_t data_sz_to_copy = available_data < sz ? available_data : sz;
 
     // now we fetch the start index our read would start from
-    int start_index = loc_last_read & (READ_BUFFER_SIZE - 1);
+    int64_t start_index = loc_last_read & (READ_BUFFER_SIZE - 1);
 
     // now because we use bit masks to get our effective index and we need to know explicitly when to wrap around we check how much contiguous data there is to the end of the read buffer because we can only fetch contiguous memory data with each memcpy call
-    int contiguous_data_sz = READ_BUFFER_SIZE - start_index;
+    int64_t contiguous_data_sz = READ_BUFFER_SIZE - start_index;
 
     // we check if our contiguous data sz is < our data sz to copy in which case we can fetch the available data in one memcpy call else we have to fetch our data sz to copy in two memcpy call
     if(data_sz_to_copy <= contiguous_data_sz){

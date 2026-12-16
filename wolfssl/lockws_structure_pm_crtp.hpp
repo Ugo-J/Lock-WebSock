@@ -165,7 +165,7 @@ protected:
     bool poll_io(int core);
 
     // function to fetch data from the read buffer
-    int fetch_data(unsigned char* dest, int sz);
+    int64_t fetch_data(unsigned char* dest, int sz);
 
     // function to write data to the write buffer
     int write_data(unsigned char* src, int sz);
