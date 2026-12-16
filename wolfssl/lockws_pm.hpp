@@ -8,7 +8,7 @@
 #pragma GCC diagnostic ignored "-Wshift-count-overflow"
 
 // constructor with url string
-inline lock_client_pm::lock_client_pm(std::string_view url, int core, int read_chunk, int read_buffer_size, int write_buffer_size){
+inline lock_client_pm::lock_client_pm(std::string_view url, int core, int64_t read_chunk, int64_t read_buffer_size, int64_t write_buffer_size){
 
     // we check that the supplied core number is within the range of available cores on the system, if it isn't we set our error flag to true
     if(core < 0 || core >= std::thread::hardware_concurrency()){
@@ -824,7 +824,7 @@ inline lock_client_pm::lock_client_pm(std::string_view url, int core, int read_c
 }
 
 // constructor that binds to a network interface
-inline lock_client_pm::lock_client_pm(std::string_view url, in_addr* interface_address, char* interface_name, int core, int read_chunk, int read_buffer_size, int write_buffer_size){
+inline lock_client_pm::lock_client_pm(std::string_view url, in_addr* interface_address, char* interface_name, int core, int64_t read_chunk, int64_t read_buffer_size, int64_t write_buffer_size){
 
     // we check that the supplied core number is within the range of available cores on the system, if it isn't we set our error flag to true
     if(core < 0 || core >= std::thread::hardware_concurrency()){
@@ -1516,7 +1516,7 @@ inline lock_client_pm::lock_client_pm(std::string_view url, in_addr* interface_a
 }
 
 // basic constructor
-inline lock_client_pm::lock_client_pm(int core, int read_chunk, int read_buffer_size, int write_buffer_size){
+inline lock_client_pm::lock_client_pm(int core, int64_t read_chunk, int64_t read_buffer_size, int64_t write_buffer_size){
 
     // we check that the supplied core number is within the range of available cores on the system, if it isn't we set our error flag to true
     if(core < 0 || core >= std::thread::hardware_concurrency()){
@@ -2698,29 +2698,29 @@ inline bool lock_client_pm::poll_io(int core){
 
 }
 
-inline int lock_client_pm::fetch_data(unsigned char* dest, int sz){
+inline int64_t lock_client_pm::fetch_data(unsigned char* dest, int64_t sz){
 
     // first we check if the supplied sz is <=0 in which case we simply return 0
-    if(sz <= 0) return 0;
+    if(sz <= 0ll) return 0;
 
     // we fetch our local last read and last write - we use memory order relaxed to acquire our last read variable because it is updated by only the main thread that calls this fetch data function
-    int loc_last_read = read_last_read.load(std::memory_order_relaxed);
-    int loc_last_write = read_last_write.load(std::memory_order_acquire);
+    uint64_t loc_last_read = read_last_read.load(std::memory_order_relaxed);
+    uint64_t loc_last_write = read_last_write.load(std::memory_order_acquire);
 
     // we compute our available data
-    int available_data = loc_last_write - loc_last_read;
+    int64_t available_data = loc_last_write - loc_last_read;
 
     // we check if there is any available data if not we return retry
-    if(available_data <= 0) return RETRY;
+    if(available_data <= 0ll) return RETRY;
 
     // getting here there is available data so we compute the size to copy
-    int data_sz_to_copy = available_data < sz ? available_data : sz;
+    int64_t data_sz_to_copy = available_data < sz ? available_data : sz;
 
     // now we fetch the start index our read would start from
-    int start_index = loc_last_read & (READ_BUFFER_SIZE - 1);
+    int64_t start_index = loc_last_read & (READ_BUFFER_SIZE - 1);
 
     // now because we use bit masks to get our effective index and we need to know explicitly when to wrap around we check how much contiguous data there is to the end of the read buffer because we can only fetch contiguous memory data with each memcpy call
-    int contiguous_data_sz = READ_BUFFER_SIZE - start_index;
+    int64_t contiguous_data_sz = READ_BUFFER_SIZE - start_index;
 
     // we check if our contiguous data sz is < our data sz to copy in which case we can fetch the available data in one memcpy call else we have to fetch our data sz to copy in two memcpy call
     if(data_sz_to_copy <= contiguous_data_sz){
@@ -2745,31 +2745,31 @@ inline int lock_client_pm::fetch_data(unsigned char* dest, int sz){
 
 }
 
-inline int lock_client_pm::write_data(unsigned char* src, int sz){
+inline int64_t lock_client_pm::write_data(unsigned char* src, int64_t sz){
 
     // first we check if the supplied sz is <=0 in which case we simply return 0
-    if(sz <= 0) return 0;
+    if(sz <= 0ll) return 0;
 
     // we fetch our local last read and last write - we use memory order relaxed to acquire our write last write variable because it is updated by only the main thread that calls this send data function
-    int loc_last_read = write_last_read.load(std::memory_order_acquire);
-    int loc_last_write = write_last_write.load(std::memory_order_relaxed);
+    uint64_t loc_last_read = write_last_read.load(std::memory_order_acquire);
+    uint64_t loc_last_write = write_last_write.load(std::memory_order_relaxed);
 
     // we fetch how much free space we have in our write buffer - free space here means how much empty spaces or spaces with write data already consumed by the poll thread do we have
-    int free_space = WRITE_BUFFER_SIZE - (loc_last_write - loc_last_read);
+    int64_t free_space = WRITE_BUFFER_SIZE - (loc_last_write - loc_last_read);
 
-    // we simply continue if we have no free space in our read buffer
-    if(free_space == 0) return RETRY;
+    // we simply continue if we have no free space in our write buffer
+    if(free_space == 0ll) return RETRY;
 
     // we fetch our write start index
-    int start_index = loc_last_write & (WRITE_BUFFER_SIZE - 1);
+    int64_t start_index = loc_last_write & (WRITE_BUFFER_SIZE - 1);
 
     // now we compute how much contiguous memory we have because memcpy can only be called to populate contiguous memory
-    int contiguous_space = WRITE_BUFFER_SIZE - start_index;
+    int64_t contiguous_space = WRITE_BUFFER_SIZE - start_index;
 
-    // now we compute our data size to copy. our data size to read is the minimum of 3 values - our free space, our contiguous space and our sz parameter
-    int data_sz_to_copy = std::min({free_space, contiguous_space, sz});
+    // now we compute our data size to copy. our data size to read is the minimum between our free space and our sz parameter
+    int64_t data_sz_to_copy = std::min(free_space, sz);
 
-    // we check if our contiguous space is < our data sz to copy in which case we can copy our write data in one memcpy call else we have to copy our write data in two memcpy call
+    // we check if our contiguous space is > our data sz to copy in which case we can copy our write data in one memcpy call else we have to copy our write data in two memcpy call
     if(data_sz_to_copy <= contiguous_space){
 
         memcpy(write_buffer + start_index, src, data_sz_to_copy);
