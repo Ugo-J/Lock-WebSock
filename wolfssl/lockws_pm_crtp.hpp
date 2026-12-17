@@ -2524,6 +2524,7 @@ bool lock_client_pm_crtp<T>::poll_io(int core){
     // getting here the poll thread encountered no issue setting up so we set our poll thread running flag to true
     poll_thread_running.store(true, std::memory_order_release);
 
+    // we declare a local variable for test purpose to keep track of when our internal buffer fills up
     bool read_buffer_full = false;
 
     // we keep polling till our stop poll flag is set
@@ -2619,7 +2620,7 @@ bool lock_client_pm_crtp<T>::poll_io(int core){
                     // we fetch our read start index
                     int64_t start_index = loc_last_read & (WRITE_BUFFER_SIZE - 1);
 
-                    // now we compute how much contiguous data we have because BIO write can only be called to sed contiguous data
+                    // now we compute how much contiguous data we have because wolfssl write can only be called to send contiguous data
                     int64_t contiguous_data = WRITE_BUFFER_SIZE - start_index;
 
                     // now we compute our data size to write. our data size to write is the minimum of 2 values - our data to write & our contiguous data

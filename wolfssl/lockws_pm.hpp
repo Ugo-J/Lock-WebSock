@@ -2532,35 +2532,35 @@ inline bool lock_client_pm::poll_io(int core){
             if(client_state.load(std::memory_order_acquire) == OPEN){
 
                 // we fetch our read last read and read last write index - we use memory order relaxed for fetching the last write variable because it is only the poll thread that updates it
-                int64_t loc_last_read = read_last_read.load(std::memory_order_acquire);
-                int64_t loc_last_write = read_last_write.load(std::memory_order_relaxed);
+                uint64_t loc_last_read = read_last_read.load(std::memory_order_acquire);
+                uint64_t loc_last_write = read_last_write.load(std::memory_order_relaxed);
 
                 // we fetch how much free space we have in our read buffer - free space here means how much empty spaces or spaces with data already consumed do we have
-                int free_space = READ_BUFFER_SIZE - (loc_last_write - loc_last_read);
+                int64_t free_space = READ_BUFFER_SIZE - (loc_last_write - loc_last_read);
 
                 // we only continue if we have free space in our read buffer
-                if(free_space > 0){
+                if(free_space > 0ll){
 
                     // we fetch our write start index
-                    int start_index = loc_last_write & (READ_BUFFER_SIZE - 1);
+                    int64_t start_index = loc_last_write & (READ_BUFFER_SIZE - 1);
 
                     // now we compute how much contiguous memory we have because wolfssl read ca only be called to populate contiguous memory
-                    int contiguous_space = READ_BUFFER_SIZE - start_index;
+                    int64_t contiguous_space = READ_BUFFER_SIZE - start_index;
 
                     // now we compute our data size to read. our data size to read is the minimum of 3 values - our free space, our contiguous space and our read chunk size
-                    int data_sz_to_read = std::min({free_space, contiguous_space, READ_CHUNK_SIZE});
+                    int64_t data_sz_to_read = std::min({free_space, contiguous_space, READ_CHUNK_SIZE});
 
                     // block SIGPIPE signal before attempting to read data, just incase the connection is closed
                     block_sigpipe_signal_pm();
 
                     // we read our data using our wolfssl read
-                    int data_size_read = wolfSSL_read(c_ssl, read_buffer + start_index, data_sz_to_read);
+                    int64_t data_size_read = wolfSSL_read(c_ssl, read_buffer + start_index, data_sz_to_read);
 
                     // we unblock the sigpipe signal
                     unblock_sigpipe_signal_pm();
 
                     // we increment our write index if we successfully fetched more data
-                    if(data_size_read > 0){
+                    if(data_size_read > 0ll){
 
                         read_last_write.store(loc_last_write + data_size_read, std::memory_order_release);
 
@@ -2592,31 +2592,31 @@ inline bool lock_client_pm::poll_io(int core){
                 loc_last_write = write_last_write.load(std::memory_order_acquire);
 
                 // we fetch how much data we have to write
-                int data_to_write = loc_last_write - loc_last_read;
+                int64_t data_to_write = loc_last_write - loc_last_read;
 
                 // we only continue if we have data to write
-                if(data_to_write > 0){
+                if(data_to_write > 0ll){
 
                     // we fetch our read start index
-                    int start_index = loc_last_read & (WRITE_BUFFER_SIZE - 1);
+                    int64_t start_index = loc_last_read & (WRITE_BUFFER_SIZE - 1);
 
-                    // now we compute how much contiguous data we have because BIO write can only be called to sed contiguous data
-                    int contiguous_data = WRITE_BUFFER_SIZE - start_index;
+                    // now we compute how much contiguous data we have because wolfssl write can only be called to send contiguous data
+                    int64_t contiguous_data = WRITE_BUFFER_SIZE - start_index;
 
                     // now we compute our data size to write. our data size to write is the minimum of 2 values - our data to write & our contiguous data
-                    int data_sz_to_write = std::min(contiguous_data, data_to_write);
+                    int64_t data_sz_to_write = std::min(contiguous_data, data_to_write);
 
                     // block SIGPIPE signal before attempting to write data, just incase the connection is closed
                     block_sigpipe_signal_pm();
 
                     // we call wolfssl_write to attempt to send the bytes in our write buffer
-                    int data_size_written = wolfSSL_write(c_ssl, write_buffer + start_index, data_sz_to_write);
+                    int64_t data_size_written = wolfSSL_write(c_ssl, write_buffer + start_index, data_sz_to_write);
 
                     // we unblock the sigpipe signal
                     unblock_sigpipe_signal_pm();
 
                     // we increment our write last read index if we successfully sent data
-                    if(data_size_written > 0){
+                    if(data_size_written > 0ll){
 
                         write_last_read.store(loc_last_read + data_size_written, std::memory_order_release);
 
@@ -2652,23 +2652,23 @@ inline bool lock_client_pm::poll_io(int core){
             // getting here the order thread would have writted the entire close frame data to the write buffer, we make a one pass attempt to send this data to the server before closing the connection. we don't check the return value from the send function
 
             // we fetch our write last read and write last write index - we use memory order relaxed for fetching the write last read variable because it is only the poll thread that updates it
-            int64_t loc_last_read = write_last_read.load(std::memory_order_relaxed);
-            int64_t loc_last_write = write_last_write.load(std::memory_order_acquire);
+            uint64_t loc_last_read = write_last_read.load(std::memory_order_relaxed);
+            uint64_t loc_last_write = write_last_write.load(std::memory_order_acquire);
 
             // we fetch how much data we have to write
-            int data_to_write = loc_last_write - loc_last_read;
+            int64_t data_to_write = loc_last_write - loc_last_read;
 
             // we only continue if we have data to write
-            if(data_to_write > 0){
+            if(data_to_write > 0ll){
 
                 // we fetch our read start index
-                int start_index = loc_last_read & (WRITE_BUFFER_SIZE - 1);
+                int64_t start_index = loc_last_read & (WRITE_BUFFER_SIZE - 1);
 
                 // now we compute how much contiguous data we have because BIO write can only be called to sed contiguous data
-                int contiguous_data = WRITE_BUFFER_SIZE - start_index;
+                int64_t contiguous_data = WRITE_BUFFER_SIZE - start_index;
 
                 // now we compute our data size to write. our data size to write is the minimum of 2 values - our data to write & our contiguous data
-                int data_sz_to_write = std::min(contiguous_data, data_to_write);
+                int64_t data_sz_to_write = std::min(contiguous_data, data_to_write);
 
                 // block SIGPIPE signal before attempting to write data, just incase the connection is closed
                 block_sigpipe_signal_pm();
