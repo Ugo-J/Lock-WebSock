@@ -8,7 +8,7 @@
 #pragma GCC diagnostic ignored "-Wshift-count-overflow"
 
 // lock client constructor
-inline lock_client::lock_client(std::string_view url){
+inline lock_client::lock_client(std::string_view url, const char* const* custom_headers, int num_of_custom_headers){
 
     // initialisation of class wide variables
     if(!openssl_init){
@@ -728,7 +728,7 @@ inline lock_client::lock_client(std::string_view url){
 
 }
 
-inline lock_client::lock_client(std::string_view url, in_addr* interface_address, char* interface_name){
+inline lock_client::lock_client(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers, int num_of_custom_headers){
 
     // initialisation of class wide variables
     if(!openssl_init){
@@ -5004,7 +5004,7 @@ inline bool lock_client::basic_read(){
         
 }
        
-inline bool lock_client::connect(std::string_view url){ // this is used to connect to connect to the url passed as a parameter, it can be used when a lock client object was created without establishing a websocket connection by using the parameterless constructor, or to connect an already established websocket connection and lock client instance to a different websocket server, it can also be used to retry connecting an instance that encountered an error during connection
+inline bool lock_client::connect(std::string_view url, const char* const* custom_headers, int num_of_custom_headers){ // this is used to connect to connect to the url passed as a parameter, it can be used when a lock client object was created without establishing a websocket connection by using the parameterless constructor, or to connect an already established websocket connection and lock client instance to a different websocket server, it can also be used to retry connecting an instance that encountered an error during connection
     
     // we close the websocket connection - if this handle was connected before, if it wasn't close is still a safe operation
     close(NORMAL_CLOSE);
@@ -5715,7 +5715,7 @@ inline bool lock_client::connect(std::string_view url){ // this is used to conne
         
 }
 
-inline bool lock_client::interface_connect(std::string_view url, in_addr* interface_address, char* interface_name){
+inline bool lock_client::interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers, int num_of_custom_headers){
     
     // we close the websocket connection - if this handle was connected before, if it wasn't close is still a safe operation
     close(NORMAL_CLOSE);
