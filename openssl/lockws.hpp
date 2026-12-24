@@ -586,7 +586,11 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
                                                 
                                                 error = true;
                                                 
-                                                BIO_reset(c_bio); // disconnect the underlying bio
+                                                // disconnect the underlying bio
+                                                BIO_reset(c_bio);
+
+                                                // we break out of the custom headers loop
+                                                break;
                                                 
                                             }
                                             else{
