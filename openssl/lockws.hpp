@@ -498,6 +498,12 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
 
                         // we make our upgrade request len int64_t to account for the unrestricted length of user supplied custom headers
                         int64_t upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                        // we set our num of custom headers to 0 if it is non zero with the custom headers pointer still null
+                        if(custom_headers == nullptr) num_of_custom_headers = 0;
+
+                        // we add our custom headers length to our upgrade request length at once - we add 1 to account for the new line after each custom header
+                        for(int i = 0; i<num_of_custom_headers; i++) upgrade_request_len += strlen(custom_headers[i]) + 1;
                         
                         if(upgrade_request_len < upgrade_request_array_length){ // static array is large enough
                             
@@ -515,124 +521,25 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
                             strcat(upgrade_request_static, "Sec-WebSocket-Key: ");
                             strcat(upgrade_request_static, (const char*)base64_encoded_nonce);
 
-                            // we set our upgrade request pointer to our upgrade request static array before we start appending our custom headers because the custom headers may exceed our upgrade request array
-                            upgrade_request = upgrade_request_static;
-
                             // now we append our custom headers if any
-                            if(custom_headers != nullptr){
 
-                                // we set our local upgrade request array length to hold the length of the array being used to hold the upgrade request
-                                int64_t loc_upgrade_request_array_length = upgrade_request_array_length;
+                            // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                            for(int i = 0; i<num_of_custom_headers; i++){
 
-                                // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
-                                for(int i = 0; i<num_of_custom_headers; i++){
+                                // we append a new line before our custom header
+                                strcat(upgrade_request_static, "\n");
 
-                                    const char* c_header = custom_headers[i];
-
-                                    // we compute the length of our c_header
-                                    int64_t c_header_len = strlen(c_header);
-
-                                    // we update our upgrade request len by adding this header len - we add 1 to our c header length to account for the new line after this custom header line
-                                    upgrade_request_len += c_header_len + 1;
-
-                                    // we check that our upgrade request array length can take our new upgrade request length
-                                    if(upgrade_request_len < loc_upgrade_request_array_length){
-
-                                        // we append a new line before our custom header
-                                        strcat(upgrade_request, "\n");
-
-                                        // we append our c_header to our headers
-                                        strcat(upgrade_request, c_header);
-
-                                    }
-                                    else{
-
-                                        // getting here appending this header to our upgrade request array would cause a buffer overflow so we move our upgrade request string to our dynamic buffer
-
-                                        // first we check if our upgrade request length can be contained in our upgrade_request_new array
-                                        if(upgrade_request_len < size_of_allocated_upgrade_request_memory){
-
-                                            // getting here we simply copy our upgrade request to our upgrade request new array and set our upgrade_request to our upgrade_request_new array and update our loc_upgrade_request_array_length to our allocated upgrade request memory size
-
-                                            // we copy our upgrade request
-                                            strcpy(upgrade_request_new, upgrade_request);
-
-                                            // we set our upgrade request pointer to our upgrade request new array
-                                            upgrade_request = upgrade_request_new;
-
-                                            // we update our loc_upgrade_request_array_length to our allocated upgrade request memory size
-                                            loc_upgrade_request_array_length = size_of_allocated_upgrade_request_memory;
-
-                                            // we append a new line before our custom header
-                                            strcat(upgrade_request, "\n");
-
-                                            // we append our c_header to our headers
-                                            strcat(upgrade_request, c_header);
-
-                                        }
-                                        else{
-
-                                            // getting here our current upgrade request dynamic array can't contain our upgrade request and the custom headers so we allocate new memory to hold our upgrade request
-
-                                            // we compute the length of array to allocate that is twice our loc upgrade request array length or twice the header length whichever is larger
-                                            int64_t len_loc_upgrade_request_new = (2 * loc_upgrade_request_array_length) > (2 * c_header_len) ? 2 * loc_upgrade_request_array_length : 2 * c_header_len;
-
-                                            // we allocate our upgrade request memory
-                                            char* loc_upgrade_request_new = new(std::nothrow) char[len_loc_upgrade_request_new];
-
-                                            if(loc_upgrade_request_new == NULL){
-                                
-                                                strcpy(error_buffer, "Error allocating heap memory for upgrade request custom header string, custom header(s) too long");
-                                                
-                                                error = true;
-                                                
-                                                // disconnect the underlying bio
-                                                BIO_reset(c_bio);
-
-                                                // we break out of the custom headers loop
-                                                break;
-                                                
-                                            }
-                                            else{
-
-                                                // we copy our upgrade request to our newly allocated buffer before we delete our upgrade request new (if any), because that could be the buffer pointed to by our upgrade request pointer
-                                                strcpy(loc_upgrade_request_new, upgrade_request);
-
-                                                // we check if we have allocated a dynamic array for our upgrade request before now, if we have we delete it before setting our upgrade reqest new pointer to our newly allocated array
-                                                if(upgrade_request_new != nullptr) delete [] upgrade_request_new;
-
-                                                // we set our upgrade request new pointer to our newly allocated buffer
-                                                upgrade_request_new = loc_upgrade_request_new;
-
-                                                // we set our upgrade request pointer to our upgrade request new array
-                                                upgrade_request = upgrade_request_new;
-
-                                                // we set our size of allocated upgrade request memory to our newly allocated array
-                                                size_of_allocated_upgrade_request_memory = len_loc_upgrade_request_new;
-
-                                                // we update our loc_upgrade_request_array_length to our allocated upgrade request memory size
-                                                loc_upgrade_request_array_length = size_of_allocated_upgrade_request_memory;
-
-                                                // we append a new line before our custom header
-                                                strcat(upgrade_request, "\n");
-
-                                                // we append our c_header to our headers
-                                                strcat(upgrade_request, c_header);
-
-                                            }
-
-                                        }
-
-                                    }
-
-                                }
+                                // we append our c_header to our headers
+                                strcat(upgrade_request_static, custom_headers[i]);
 
                             }
 
-                            // finally we append our closing double new lines to end our upgrade request payload - we only append this if our error flag is still unset because our error flag can be set by a memory allocation request failing
-                            if(!error) strcat(upgrade_request, "\n\n");
-
+                            // finally we append our closing double new lines to end our upgrade request payload
+                            strcat(upgrade_request_static, "\n\n");
                             // upgrade request build end
+
+                            // we set our upgrade request pointer to our upgrade request static array
+                            upgrade_request = upgrade_request_static;
 
                             
                         }
