@@ -529,7 +529,7 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
                                 // we append a new line before our custom header
                                 strcat(upgrade_request_static, "\n");
 
-                                // we append our c_header to our headers
+                                // we append our custom header to our headers
                                 strcat(upgrade_request_static, custom_headers[i]);
 
                             }
@@ -558,6 +558,20 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
                             strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                             strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                             strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                            // now we append our custom headers if any
+
+                            // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                            for(int i = 0; i<num_of_custom_headers; i++){
+
+                                // we append a new line before our custom header
+                                strcat(upgrade_request_new, "\n");
+
+                                // we append our custom header to our headers
+                                strcat(upgrade_request_new, custom_headers[i]);
+
+                            }
+
                             strcat(upgrade_request_new, "\n\n");
                             // upgrade request build end 
                             
@@ -572,7 +586,7 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
                             
                                 if(upgrade_request_new == NULL){
                                 
-                                    strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                    strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                     
                                     error = true;
                                     
@@ -596,6 +610,18 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
                                     strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                     strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                     strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                    // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                    for(int i = 0; i<num_of_custom_headers; i++){
+
+                                        // we append a new line before our custom header
+                                        strcat(upgrade_request_new, "\n");
+
+                                        // we append our custom header to our headers
+                                        strcat(upgrade_request_new, custom_headers[i]);
+
+                                    }
+
                                     strcat(upgrade_request_new, "\n\n");
                                     // upgrade request build end 
                             
@@ -612,7 +638,7 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
                         
                                 if(upgrade_request_new == NULL){
                             
-                                    strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                    strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                 
                                     error = true;
                                     
@@ -636,6 +662,18 @@ inline lock_client::lock_client(std::string_view url, const char* const* custom_
                                     strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                     strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                     strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                    // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                    for(int i = 0; i<num_of_custom_headers; i++){
+
+                                        // we append a new line before our custom header
+                                        strcat(upgrade_request_new, "\n");
+
+                                        // we append our custom header to our headers
+                                        strcat(upgrade_request_new, custom_headers[i]);
+
+                                    }
+
                                     strcat(upgrade_request_new, "\n\n");
                                     // upgrade request build end 
                         
