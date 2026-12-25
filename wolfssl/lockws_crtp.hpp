@@ -9,7 +9,7 @@
 
 // lock client constructor
 template <typename T>
-lock_client_crtp<T>::lock_client_crtp(std::string_view url){
+lock_client_crtp<T>::lock_client_crtp(std::string_view url, const char* const* custom_headers, int num_of_custom_headers){
 
     // initialisation of class wide variables
     if(!wolfssl_init){
@@ -681,7 +681,7 @@ lock_client_crtp<T>::lock_client_crtp(std::string_view url){
 }
 
 template <typename T>
-lock_client_crtp<T>::lock_client_crtp(std::string_view url, in_addr* interface_address, char* interface_name){
+lock_client_crtp<T>::lock_client_crtp(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers, int num_of_custom_headers){
 
     // initialisation of class wide variables
     if(!wolfssl_init){
@@ -4915,7 +4915,7 @@ bool lock_client_crtp<T>::basic_read(){
 }
 
 template <typename T>
-bool lock_client_crtp<T>::connect(std::string_view url){ // this is used to connect to connect to the url passed as a parameter, it can be used when a lock client object was created without establishing a websocket connection by using the parameterless constructor, or to connect an already established websocket connection and lock client instance to a different websocket server, it can also be used to retry connecting an instance that encountered an error during connection
+bool lock_client_crtp<T>::connect(std::string_view url, const char* const* custom_headers, int num_of_custom_headers){ // this is used to connect to connect to the url passed as a parameter, it can be used when a lock client object was created without establishing a websocket connection by using the parameterless constructor, or to connect an already established websocket connection and lock client instance to a different websocket server, it can also be used to retry connecting an instance that encountered an error during connection
 
     // we close the websocket connection - if this handle was connected before, if it wasn't close is still a safe operation
     close(NORMAL_CLOSE);
@@ -5535,7 +5535,7 @@ bool lock_client_crtp<T>::connect(std::string_view url){ // this is used to conn
 }
 
 template <typename T>
-bool lock_client_crtp<T>::interface_connect(std::string_view url, in_addr* interface_address, char* interface_name){
+bool lock_client_crtp<T>::interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers, int num_of_custom_headers){
     
     // we close the websocket connection - if this handle was connected before, if it wasn't close is still a safe operation
     close(NORMAL_CLOSE);
@@ -6395,7 +6395,7 @@ bool lock_client_crtp<T>::close(unsigned short status_code){ // this closes an e
 
 // constructor with url string
 template <typename T>
-lock_client_nb_crtp<T>::lock_client_nb_crtp(std::string_view url){
+lock_client_nb_crtp<T>::lock_client_nb_crtp(std::string_view url, const char* const* custom_headers, int num_of_custom_headers){
 
     // initialisation of class wide variables
     if(!wolfssl_init){
@@ -7143,7 +7143,7 @@ lock_client_nb_crtp<T>::lock_client_nb_crtp(std::string_view url){
 
 // constructor that binds to a network interface
 template <typename T>
-lock_client_nb_crtp<T>::lock_client_nb_crtp(std::string_view url, in_addr* interface_address, char* interface_name){
+lock_client_nb_crtp<T>::lock_client_nb_crtp(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers, int num_of_custom_headers){
 
     // initialisation of class wide variables
     if(!wolfssl_init){
@@ -11465,7 +11465,7 @@ bool lock_client_nb_crtp<T>::basic_read(){
 }
 
 template <typename T>
-bool lock_client_nb_crtp<T>::connect(std::string_view url){ // this is used to connect to connect to the url passed as a parameter, it can be used when a lock client object was created without establishing a websocket connection by using the parameterless constructor, or to connect an already established websocket connection and lock client instance to a different websocket server, it can also be used to retry connecting an instance that encountered an error during connection
+bool lock_client_nb_crtp<T>::connect(std::string_view url, const char* const* custom_headers, int num_of_custom_headers){ // this is used to connect to connect to the url passed as a parameter, it can be used when a lock client object was created without establishing a websocket connection by using the parameterless constructor, or to connect an already established websocket connection and lock client instance to a different websocket server, it can also be used to retry connecting an instance that encountered an error during connection
     
     // we close the websocket connection - if this handle was connected before, if it wasn't close is still a safe operation
     close(NORMAL_CLOSE);
@@ -12149,7 +12149,7 @@ bool lock_client_nb_crtp<T>::connect(std::string_view url){ // this is used to c
 }
 
 template <typename T>
-bool lock_client_nb_crtp<T>::interface_connect(std::string_view url, in_addr* interface_address, char* interface_name){
+bool lock_client_nb_crtp<T>::interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers, int num_of_custom_headers){
     
     // we close the websocket connection - if this handle was connected before, if it wasn't close is still a safe operation
     close(NORMAL_CLOSE);

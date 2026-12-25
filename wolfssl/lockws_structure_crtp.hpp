@@ -4,8 +4,8 @@ class lock_client_crtp {
 public:
     
     // constructors
-    lock_client_crtp(std::string_view url);
-    lock_client_crtp(std::string_view url, in_addr* interface_address, char* interface_name); // constructor that binds to a particular interface before connection
+    lock_client_crtp(std::string_view url, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0);
+    lock_client_crtp(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // constructor that binds to a particular interface before connection
     lock_client_crtp(); // parameterless constructor
     
     // destructor
@@ -17,8 +17,8 @@ public:
     bool ping(); // ping function
     bool pong(int ping_data_len = 0); // pong function
     bool send(std::string_view); //send function
-    bool connect(std::string_view); // function to connect to a url
-    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name); // connect function that binds to a particular interface before connection
+    bool connect(std::string_view, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // function to connect to a url
+    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // connect function that binds to a particular interface before connection
     bool close(unsigned short status_code = NORMAL_CLOSE); // closes an open connection of a lock_client_crtp instance
     bool status(); // checks the error status of a lock_client_crtp instance
     bool is_open();
@@ -216,8 +216,8 @@ class lock_client_nb_crtp {
 public:
     
     //constructors
-    lock_client_nb_crtp(std::string_view url);
-    lock_client_nb_crtp(std::string_view url, in_addr* interface_address, char* interface_name); // constructor that binds to a particular interface before connection
+    lock_client_nb_crtp(std::string_view url, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0);
+    lock_client_nb_crtp(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // constructor that binds to a particular interface before connection
     lock_client_nb_crtp(); // parameterless constructor
     
     // destructor
@@ -229,8 +229,8 @@ public:
     bool ping(); // ping function
     bool pong(int ping_data_len = 0); // pong function
     bool send(std::string_view); //send function
-    bool connect(std::string_view); // function to connect to a url
-    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name); // connect function that binds to a particular interface before connection
+    bool connect(std::string_view, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // function to connect to a url
+    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // connect function that binds to a particular interface before connection
     bool close(unsigned short status_code = NORMAL_CLOSE); // closes an open connection of a lock_client_crtp instance
     bool status(); // checks the error status of a lock_client_crtp instance
     bool is_open();
