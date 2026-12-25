@@ -5,8 +5,8 @@ class lock_client {
 public:
     
     //constructors
-    lock_client(std::string_view url);
-    lock_client(std::string_view url, in_addr* interface_address, char* interface_name); // constructor that binds to a particular interface before connection
+    lock_client(std::string_view url, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0);
+    lock_client(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // constructor that binds to a particular interface before connection
     lock_client(); // parameterless constructor
     
     // destructor
@@ -18,8 +18,8 @@ public:
     bool ping(); // ping function
     bool pong(int ping_data_len = 0); // pong function
     bool send(std::string_view); //send function
-    bool connect(std::string_view); // function to connect to a url
-    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name); // connect function that binds to a particular interface before connection
+    bool connect(std::string_view, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // function to connect to a url
+    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // connect function that binds to a particular interface before connection
     bool close(unsigned short status_code = NORMAL_CLOSE); // closes an open connection of a lock_client instance
     bool status(); // checks the error status of a lock_client instance
     bool is_open();
@@ -220,8 +220,8 @@ class lock_client_nb {
 public:
     
     //constructors
-    lock_client_nb(std::string_view url);
-    lock_client_nb(std::string_view url, in_addr* interface_address, char* interface_name); // constructor that binds to a particular interface before connection
+    lock_client_nb(std::string_view url, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0);
+    lock_client_nb(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // constructor that binds to a particular interface before connection
     lock_client_nb(); // parameterless constructor
     
     // destructor
@@ -233,8 +233,8 @@ public:
     bool ping(); // ping function
     bool pong(int ping_data_len = 0); // pong function
     bool send(std::string_view); //send function
-    bool connect(std::string_view); // function to connect to a url
-    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name); // connect function that binds to a particular interface before connection
+    bool connect(std::string_view, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // function to connect to a url
+    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // connect function that binds to a particular interface before connection
     bool close(unsigned short status_code = NORMAL_CLOSE); // closes an open connection of a lock_client instance
     bool status(); // checks the error status of a lock_client instance
     bool is_open();
