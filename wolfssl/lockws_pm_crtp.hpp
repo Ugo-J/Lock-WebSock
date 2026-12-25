@@ -512,7 +512,15 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int6
                                 // request connection upgrade
                                 int length_of_supplied_data = strlen(c_path) + strlen( (const char*)base64_encoded_nonce) + strlen(c_host);
                                 char char_remaining[] = "GET  HTTP/1.1\nHost: \nConnection: Upgrade\nPragma: no-cache\nUpgrade: websocket\nSec-WebSocket-Version: 13\nSec-WebSocket-Key: \n\n";
-                                int upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                                // we make our upgrade request len int64_t to account for the unrestricted length of user supplied custom headers
+                                int64_t upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                                // we set our num of custom headers to 0 if it is non zero with the custom headers pointer still null
+                                if(custom_headers == nullptr) num_of_custom_headers = 0;
+
+                                // we add our custom headers length to our upgrade request length at once - we add 1 to account for the new line after each custom header
+                                for(int i = 0; i<num_of_custom_headers; i++) upgrade_request_len += strlen(custom_headers[i]) + 1;
                                 
                                 if(upgrade_request_len < upgrade_request_array_length){ // static array is large enough
                                     
@@ -529,14 +537,31 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int6
                                     strcat(upgrade_request_static, "Sec-WebSocket-Version: 13\n");
                                     strcat(upgrade_request_static, "Sec-WebSocket-Key: ");
                                     strcat(upgrade_request_static, (const char*)base64_encoded_nonce);
+
+                                    // now we append our custom headers if any
+
+                                    // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                    for(int i = 0; i<num_of_custom_headers; i++){
+
+                                        // we append a new line before our custom header
+                                        strcat(upgrade_request_static, "\n");
+
+                                        // we append our custom header to our headers
+                                        strcat(upgrade_request_static, custom_headers[i]);
+
+                                    }
+
+                                    // finally we append our closing double new lines to end our upgrade request payload
                                     strcat(upgrade_request_static, "\n\n");
-                                    // upgrade request build end 
-                                    
+                                    // upgrade request build end
+
+                                    // we set our upgrade request pointer to our upgrade request static array
                                     upgrade_request = upgrade_request_static;
+
                                     
                                 }
                                 else if(upgrade_request_len < size_of_allocated_upgrade_request_memory){ // allocated memory large enough
-                                
+                                    
                                     // build the upgrade request
                                     strcpy(upgrade_request_new, "GET ");
                                     strcat(upgrade_request_new, c_path);
@@ -550,6 +575,20 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int6
                                     strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                     strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                     strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                    // now we append our custom headers if any
+
+                                    // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                    for(int i = 0; i<num_of_custom_headers; i++){
+
+                                        // we append a new line before our custom header
+                                        strcat(upgrade_request_new, "\n");
+
+                                        // we append our custom header to our headers
+                                        strcat(upgrade_request_new, custom_headers[i]);
+
+                                    }
+
                                     strcat(upgrade_request_new, "\n\n");
                                     // upgrade request build end 
                                     
@@ -564,9 +603,9 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int6
                                     
                                         if(upgrade_request_new == NULL){
                                         
-                                            strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                            strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                             
-                                            error.store(true, std::memory_order_release);
+                                            error.store(true, std::memory_order_release);;
                                             
                                             reset(); // disconnect the underlying wolfssl object
                                             
@@ -588,6 +627,18 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int6
                                             strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                             strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                             strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                            // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                            for(int i = 0; i<num_of_custom_headers; i++){
+
+                                                // we append a new line before our custom header
+                                                strcat(upgrade_request_new, "\n");
+
+                                                // we append our custom header to our headers
+                                                strcat(upgrade_request_new, custom_headers[i]);
+
+                                            }
+
                                             strcat(upgrade_request_new, "\n\n");
                                             // upgrade request build end 
                                     
@@ -604,14 +655,14 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int6
                                 
                                         if(upgrade_request_new == NULL){
                                     
-                                            strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                            strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                         
-                                            error.store(true, std::memory_order_release);
+                                            error.store(true, std::memory_order_release);;
                                             
                                             reset(); // disconnect the underlying wolfssl object
                                         
                                         }
-                                        else{ 
+                                        else{
                                         
                                             size_of_allocated_upgrade_request_memory = upgrade_request_len + 1;
                                         
@@ -628,6 +679,18 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int6
                                             strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                             strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                             strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                            // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                            for(int i = 0; i<num_of_custom_headers; i++){
+
+                                                // we append a new line before our custom header
+                                                strcat(upgrade_request_new, "\n");
+
+                                                // we append our custom header to our headers
+                                                strcat(upgrade_request_new, custom_headers[i]);
+
+                                            }
+
                                             strcat(upgrade_request_new, "\n\n");
                                             // upgrade request build end 
                                 
@@ -1204,7 +1267,15 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* inter
                         // request connection upgrade
                         int length_of_supplied_data = strlen(c_path) + strlen( (const char*)base64_encoded_nonce) + strlen(c_host);
                         char char_remaining[] = "GET  HTTP/1.1\nHost: \nConnection: Upgrade\nPragma: no-cache\nUpgrade: websocket\nSec-WebSocket-Version: 13\nSec-WebSocket-Key: \n\n";
-                        int upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                        // we make our upgrade request len int64_t to account for the unrestricted length of user supplied custom headers
+                        int64_t upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                        // we set our num of custom headers to 0 if it is non zero with the custom headers pointer still null
+                        if(custom_headers == nullptr) num_of_custom_headers = 0;
+
+                        // we add our custom headers length to our upgrade request length at once - we add 1 to account for the new line after each custom header
+                        for(int i = 0; i<num_of_custom_headers; i++) upgrade_request_len += strlen(custom_headers[i]) + 1;
                         
                         if(upgrade_request_len < upgrade_request_array_length){ // static array is large enough
                             
@@ -1221,14 +1292,31 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* inter
                             strcat(upgrade_request_static, "Sec-WebSocket-Version: 13\n");
                             strcat(upgrade_request_static, "Sec-WebSocket-Key: ");
                             strcat(upgrade_request_static, (const char*)base64_encoded_nonce);
+
+                            // now we append our custom headers if any
+
+                            // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                            for(int i = 0; i<num_of_custom_headers; i++){
+
+                                // we append a new line before our custom header
+                                strcat(upgrade_request_static, "\n");
+
+                                // we append our custom header to our headers
+                                strcat(upgrade_request_static, custom_headers[i]);
+
+                            }
+
+                            // finally we append our closing double new lines to end our upgrade request payload
                             strcat(upgrade_request_static, "\n\n");
-                            // upgrade request build end 
-                            
+                            // upgrade request build end
+
+                            // we set our upgrade request pointer to our upgrade request static array
                             upgrade_request = upgrade_request_static;
+
                             
                         }
                         else if(upgrade_request_len < size_of_allocated_upgrade_request_memory){ // allocated memory large enough
-                        
+                            
                             // build the upgrade request
                             strcpy(upgrade_request_new, "GET ");
                             strcat(upgrade_request_new, c_path);
@@ -1242,6 +1330,20 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* inter
                             strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                             strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                             strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                            // now we append our custom headers if any
+
+                            // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                            for(int i = 0; i<num_of_custom_headers; i++){
+
+                                // we append a new line before our custom header
+                                strcat(upgrade_request_new, "\n");
+
+                                // we append our custom header to our headers
+                                strcat(upgrade_request_new, custom_headers[i]);
+
+                            }
+
                             strcat(upgrade_request_new, "\n\n");
                             // upgrade request build end 
                             
@@ -1256,9 +1358,9 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* inter
                             
                                 if(upgrade_request_new == NULL){
                                 
-                                    strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                    strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                     
-                                    error.store(true, std::memory_order_release);
+                                    error.store(true, std::memory_order_release);;
                                     
                                     reset(); // disconnect the underlying wolfssl object
                                     
@@ -1280,6 +1382,18 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* inter
                                     strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                     strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                     strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                    // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                    for(int i = 0; i<num_of_custom_headers; i++){
+
+                                        // we append a new line before our custom header
+                                        strcat(upgrade_request_new, "\n");
+
+                                        // we append our custom header to our headers
+                                        strcat(upgrade_request_new, custom_headers[i]);
+
+                                    }
+
                                     strcat(upgrade_request_new, "\n\n");
                                     // upgrade request build end 
                             
@@ -1296,14 +1410,14 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* inter
                         
                                 if(upgrade_request_new == NULL){
                             
-                                    strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                    strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                 
-                                    error.store(true, std::memory_order_release);
+                                    error.store(true, std::memory_order_release);;
                                     
                                     reset(); // disconnect the underlying wolfssl object
                                 
                                 }
-                                else{ 
+                                else{
                                 
                                     size_of_allocated_upgrade_request_memory = upgrade_request_len + 1;
                                 
@@ -1320,6 +1434,18 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* inter
                                     strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                     strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                     strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                    // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                    for(int i = 0; i<num_of_custom_headers; i++){
+
+                                        // we append a new line before our custom header
+                                        strcat(upgrade_request_new, "\n");
+
+                                        // we append our custom header to our headers
+                                        strcat(upgrade_request_new, custom_headers[i]);
+
+                                    }
+
                                     strcat(upgrade_request_new, "\n\n");
                                     // upgrade request build end 
                         
@@ -5274,7 +5400,15 @@ bool lock_client_pm_crtp<T>::connect(std::string_view url, const char* const* cu
                         // request connection upgrade
                         int length_of_supplied_data = strlen(c_path) + strlen( (const char*)base64_encoded_nonce) + strlen(c_host);
                         char char_remaining[] = "GET  HTTP/1.1\nHost: \nConnection: Upgrade\nPragma: no-cache\nUpgrade: websocket\nSec-WebSocket-Version: 13\nSec-WebSocket-Key: \n\n";
-                        int upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                        // we make our upgrade request len int64_t to account for the unrestricted length of user supplied custom headers
+                        int64_t upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                        // we set our num of custom headers to 0 if it is non zero with the custom headers pointer still null
+                        if(custom_headers == nullptr) num_of_custom_headers = 0;
+
+                        // we add our custom headers length to our upgrade request length at once - we add 1 to account for the new line after each custom header
+                        for(int i = 0; i<num_of_custom_headers; i++) upgrade_request_len += strlen(custom_headers[i]) + 1;
                         
                         if(upgrade_request_len < upgrade_request_array_length){ // static array is large enough
                             
@@ -5291,14 +5425,31 @@ bool lock_client_pm_crtp<T>::connect(std::string_view url, const char* const* cu
                             strcat(upgrade_request_static, "Sec-WebSocket-Version: 13\n");
                             strcat(upgrade_request_static, "Sec-WebSocket-Key: ");
                             strcat(upgrade_request_static, (const char*)base64_encoded_nonce);
+
+                            // now we append our custom headers if any
+
+                            // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                            for(int i = 0; i<num_of_custom_headers; i++){
+
+                                // we append a new line before our custom header
+                                strcat(upgrade_request_static, "\n");
+
+                                // we append our custom header to our headers
+                                strcat(upgrade_request_static, custom_headers[i]);
+
+                            }
+
+                            // finally we append our closing double new lines to end our upgrade request payload
                             strcat(upgrade_request_static, "\n\n");
-                            // upgrade request build end 
-                            
+                            // upgrade request build end
+
+                            // we set our upgrade request pointer to our upgrade request static array
                             upgrade_request = upgrade_request_static;
+
                             
                         }
                         else if(upgrade_request_len < size_of_allocated_upgrade_request_memory){ // allocated memory large enough
-                        
+                            
                             // build the upgrade request
                             strcpy(upgrade_request_new, "GET ");
                             strcat(upgrade_request_new, c_path);
@@ -5312,6 +5463,20 @@ bool lock_client_pm_crtp<T>::connect(std::string_view url, const char* const* cu
                             strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                             strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                             strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                            // now we append our custom headers if any
+
+                            // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                            for(int i = 0; i<num_of_custom_headers; i++){
+
+                                // we append a new line before our custom header
+                                strcat(upgrade_request_new, "\n");
+
+                                // we append our custom header to our headers
+                                strcat(upgrade_request_new, custom_headers[i]);
+
+                            }
+
                             strcat(upgrade_request_new, "\n\n");
                             // upgrade request build end 
                             
@@ -5326,9 +5491,9 @@ bool lock_client_pm_crtp<T>::connect(std::string_view url, const char* const* cu
                             
                                 if(upgrade_request_new == NULL){
                                 
-                                    strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                    strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                     
-                                    error.store(true, std::memory_order_release);
+                                    error.store(true, std::memory_order_release);;
                                     
                                     reset(); // disconnect the underlying wolfssl object
                                     
@@ -5350,6 +5515,18 @@ bool lock_client_pm_crtp<T>::connect(std::string_view url, const char* const* cu
                                     strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                     strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                     strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                    // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                    for(int i = 0; i<num_of_custom_headers; i++){
+
+                                        // we append a new line before our custom header
+                                        strcat(upgrade_request_new, "\n");
+
+                                        // we append our custom header to our headers
+                                        strcat(upgrade_request_new, custom_headers[i]);
+
+                                    }
+
                                     strcat(upgrade_request_new, "\n\n");
                                     // upgrade request build end 
                             
@@ -5366,14 +5543,14 @@ bool lock_client_pm_crtp<T>::connect(std::string_view url, const char* const* cu
                         
                                 if(upgrade_request_new == NULL){
                             
-                                    strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                    strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                 
-                                    error.store(true, std::memory_order_release);
+                                    error.store(true, std::memory_order_release);;
                                     
                                     reset(); // disconnect the underlying wolfssl object
                                 
                                 }
-                                else{ 
+                                else{
                                 
                                     size_of_allocated_upgrade_request_memory = upgrade_request_len + 1;
                                 
@@ -5390,6 +5567,18 @@ bool lock_client_pm_crtp<T>::connect(std::string_view url, const char* const* cu
                                     strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                     strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                     strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                    // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                    for(int i = 0; i<num_of_custom_headers; i++){
+
+                                        // we append a new line before our custom header
+                                        strcat(upgrade_request_new, "\n");
+
+                                        // we append our custom header to our headers
+                                        strcat(upgrade_request_new, custom_headers[i]);
+
+                                    }
+
                                     strcat(upgrade_request_new, "\n\n");
                                     // upgrade request build end 
                         
@@ -5934,7 +6123,15 @@ bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* in
                     // request connection upgrade
                     int length_of_supplied_data = strlen(c_path) + strlen((const char*)base64_encoded_nonce) + strlen(c_host);
                     char char_remaining[] = "GET  HTTP/1.1\nHost: \nConnection: Upgrade\nPragma: no-cache\nUpgrade: websocket\nSec-WebSocket-Version: 13\nSec-WebSocket-Key: \n\n";
-                    int upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                    // we make our upgrade request len int64_t to account for the unrestricted length of user supplied custom headers
+                    int64_t upgrade_request_len = strlen(char_remaining) + length_of_supplied_data;
+
+                    // we set our num of custom headers to 0 if it is non zero with the custom headers pointer still null
+                    if(custom_headers == nullptr) num_of_custom_headers = 0;
+
+                    // we add our custom headers length to our upgrade request length at once - we add 1 to account for the new line after each custom header
+                    for(int i = 0; i<num_of_custom_headers; i++) upgrade_request_len += strlen(custom_headers[i]) + 1;
                     
                     if(upgrade_request_len < upgrade_request_array_length){ // static array is large enough
                         
@@ -5951,14 +6148,31 @@ bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* in
                         strcat(upgrade_request_static, "Sec-WebSocket-Version: 13\n");
                         strcat(upgrade_request_static, "Sec-WebSocket-Key: ");
                         strcat(upgrade_request_static, (const char*)base64_encoded_nonce);
+
+                        // now we append our custom headers if any
+
+                        // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                        for(int i = 0; i<num_of_custom_headers; i++){
+
+                            // we append a new line before our custom header
+                            strcat(upgrade_request_static, "\n");
+
+                            // we append our custom header to our headers
+                            strcat(upgrade_request_static, custom_headers[i]);
+
+                        }
+
+                        // finally we append our closing double new lines to end our upgrade request payload
                         strcat(upgrade_request_static, "\n\n");
-                        // upgrade request build end 
-                        
+                        // upgrade request build end
+
+                        // we set our upgrade request pointer to our upgrade request static array
                         upgrade_request = upgrade_request_static;
+
                         
                     }
                     else if(upgrade_request_len < size_of_allocated_upgrade_request_memory){ // allocated memory large enough
-                    
+                        
                         // build the upgrade request
                         strcpy(upgrade_request_new, "GET ");
                         strcat(upgrade_request_new, c_path);
@@ -5972,6 +6186,20 @@ bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* in
                         strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                         strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                         strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                        // now we append our custom headers if any
+
+                        // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                        for(int i = 0; i<num_of_custom_headers; i++){
+
+                            // we append a new line before our custom header
+                            strcat(upgrade_request_new, "\n");
+
+                            // we append our custom header to our headers
+                            strcat(upgrade_request_new, custom_headers[i]);
+
+                        }
+
                         strcat(upgrade_request_new, "\n\n");
                         // upgrade request build end 
                         
@@ -5986,9 +6214,9 @@ bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* in
                         
                             if(upgrade_request_new == NULL){
                             
-                                strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                                 
-                                error.store(true, std::memory_order_release);
+                                error.store(true, std::memory_order_release);;
                                 
                                 reset(); // disconnect the underlying wolfssl object
                                 
@@ -6010,6 +6238,18 @@ bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* in
                                 strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                 strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                 strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                for(int i = 0; i<num_of_custom_headers; i++){
+
+                                    // we append a new line before our custom header
+                                    strcat(upgrade_request_new, "\n");
+
+                                    // we append our custom header to our headers
+                                    strcat(upgrade_request_new, custom_headers[i]);
+
+                                }
+
                                 strcat(upgrade_request_new, "\n\n");
                                 // upgrade request build end 
                         
@@ -6026,14 +6266,14 @@ bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* in
                     
                             if(upgrade_request_new == NULL){
                         
-                                strncpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long  ", error_buffer_array_length);
+                                strcpy(error_buffer, "Error allocating heap memory for upgrade request string, supplied URL or channel path too long");
                             
-                                error.store(true, std::memory_order_release);
+                                error.store(true, std::memory_order_release);;
                                 
                                 reset(); // disconnect the underlying wolfssl object
                             
                             }
-                            else{ 
+                            else{
                             
                                 size_of_allocated_upgrade_request_memory = upgrade_request_len + 1;
                             
@@ -6050,6 +6290,18 @@ bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* in
                                 strcat(upgrade_request_new, "Sec-WebSocket-Version: 13\n");
                                 strcat(upgrade_request_new, "Sec-WebSocket-Key: ");
                                 strcat(upgrade_request_new, (const char*)base64_encoded_nonce);
+
+                                // getting here we have supplied custom headers so we loop through the supplied custom headers appending them one by one
+                                for(int i = 0; i<num_of_custom_headers; i++){
+
+                                    // we append a new line before our custom header
+                                    strcat(upgrade_request_new, "\n");
+
+                                    // we append our custom header to our headers
+                                    strcat(upgrade_request_new, custom_headers[i]);
+
+                                }
+
                                 strcat(upgrade_request_new, "\n\n");
                                 // upgrade request build end 
                     
