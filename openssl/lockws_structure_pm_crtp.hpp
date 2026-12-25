@@ -5,8 +5,8 @@ class lock_client_pm_crtp {
 public:
     
     //constructors
-    lock_client_pm_crtp(std::string_view url, int core, int64_t read_chunk = 0ll, int64_t read_buffer_size = 0ll, int64_t write_buffer_size = 0ll);
-    lock_client_pm_crtp(std::string_view url, in_addr* interface_address, char* interface_name, int core, int64_t read_chunk = 0ll, int64_t read_buffer_size = 0ll, int64_t write_buffer_size = 0ll); // constructor that binds to a particular interface before connection
+    lock_client_pm_crtp(std::string_view url, int core, int64_t read_chunk = 0ll, int64_t read_buffer_size = 0ll, int64_t write_buffer_size = 0ll, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0);
+    lock_client_pm_crtp(std::string_view url, in_addr* interface_address, char* interface_name, int core, int64_t read_chunk = 0ll, int64_t read_buffer_size = 0ll, int64_t write_buffer_size = 0ll, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // constructor that binds to a particular interface before connection
     lock_client_pm_crtp(int core, int64_t read_chunk = 0ll, int64_t read_buffer_size = 0ll, int64_t write_buffer_size = 0ll); // basic constructor
     
     // destructor
@@ -18,8 +18,8 @@ public:
     bool ping(); // ping function
     bool pong(int ping_data_len = 0); // pong function
     bool send(std::string_view); //send function
-    bool connect(std::string_view); // function to connect to a url
-    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name); // connect function that binds to a particular interface before connection
+    bool connect(std::string_view, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // function to connect to a url
+    bool interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers = nullptr, int num_of_custom_headers = 0); // connect function that binds to a particular interface before connection
     bool close(unsigned short status_code = NORMAL_CLOSE); // closes an open connection of a lock_client_crtp instance
     bool status(); // checks the error status of a lock_client_crtp instance
     bool is_open();

@@ -9,7 +9,7 @@
 
 // constructor with url string
 template <typename T>
-lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int64_t read_chunk, int64_t read_buffer_size, int64_t write_buffer_size){
+lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int64_t read_chunk, int64_t read_buffer_size, int64_t write_buffer_size, const char* const* custom_headers, int num_of_custom_headers){
 
     // we check that the supplied core number is within the range of available cores on the system, if it isn't we set our error flag to true
     if(core < 0 || core >= std::thread::hardware_concurrency()){
@@ -870,7 +870,7 @@ lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, int core, int6
 
 // constructor that binds to a network interface
 template <typename T>
-lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* interface_address, char* interface_name, int core, int64_t read_chunk, int64_t read_buffer_size, int64_t write_buffer_size){
+lock_client_pm_crtp<T>::lock_client_pm_crtp(std::string_view url, in_addr* interface_address, char* interface_name, int core, int64_t read_chunk, int64_t read_buffer_size, int64_t write_buffer_size, const char* const* custom_headers, int num_of_custom_headers){
 
     // we check that the supplied core number is within the range of available cores on the system, if it isn't we set our error flag to true
     if(core < 0 || core >= std::thread::hardware_concurrency()){
@@ -5047,7 +5047,7 @@ bool lock_client_pm_crtp<T>::basic_read(){
 }
 
 template <typename T>
-bool lock_client_pm_crtp<T>::connect(std::string_view url){ // this is used to connect to connect to the url passed as a parameter, it can be used when a lock client object was created without establishing a websocket connection by using the parameterless constructor, or to connect an already established websocket connection and lock client instance to a different websocket server, it can also be used to retry connecting an instance that encountered an error during connection
+bool lock_client_pm_crtp<T>::connect(std::string_view url, const char* const* custom_headers, int num_of_custom_headers){ // this is used to connect to connect to the url passed as a parameter, it can be used when a lock client object was created without establishing a websocket connection by using the parameterless constructor, or to connect an already established websocket connection and lock client instance to a different websocket server, it can also be used to retry connecting an instance that encountered an error during connection
 
     // we check that the poll thread is running if it isn't we return our error flag which would be set already if the poll thread isn't running - we return the error with memory order relaxed because we have already loaded the poll thread running flag which was written to after the error flag so we should already have an updated error flag
     if(!poll_thread_running.load(std::memory_order_acquire)) return error.load(std::memory_order_relaxed);
@@ -5836,7 +5836,7 @@ bool lock_client_pm_crtp<T>::connect(std::string_view url){ // this is used to c
 }
 
 template <typename T>
-bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* interface_address, char* interface_name){
+bool lock_client_pm_crtp<T>::interface_connect(std::string_view url, in_addr* interface_address, char* interface_name, const char* const* custom_headers, int num_of_custom_headers){
     
     // we check that the poll thread is running if it isn't we return our error flag which would be set already if the poll thread isn't running - we return the error with memory order relaxed because we have already loaded the poll thread running flag which was written to after the error flag so we should already have an updated error flag
     if(!poll_thread_running.load(std::memory_order_acquire)) return error.load(std::memory_order_relaxed);
